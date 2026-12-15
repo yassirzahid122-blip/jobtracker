@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JobTracker | Dashboard</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <div class="dashboard">
+
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <h2 class="logo">JobTracker<span>.</span></h2>
+
+            <nav class="sidebar-nav">
+                <a href="#top" class="nav-link active" data-section="top">Dashboard</a>
+                <a href="#insightsSection" class="nav-link" data-section="insightsSection">Insights</a>
+                <a href="#applicationsSection" class="nav-link" data-section="applicationsSection">Applications</a>
+                <a href="/swagger-ui.html" class="nav-link" target="_blank" rel="noopener">API docs ↗</a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <p class="signed-in">Signed in as <strong id="currentUser">…</strong></p>
+                <button type="button" id="logoutBtn" class="link-btn">Log out</button>
+                <p class="version">JobTracker v1.1</p>
+            </div>
+        </aside>
+
+        <!-- Main content -->
+        <main class="main-content" id="top">
+
+            <header class="topbar">
+                <div>
+                    <h1>Dashboard</h1>
+                    <p>Track and manage your job applications.</p>
+                </div>
+
+                <div class="topbar-actions">
+                    <a href="/api/applications/export" class="secondary-btn" download>
+                        Export CSV
+                    </a>
+                    <button type="button" id="addApplicationBtn" class="primary-btn">
+                        + Add Application
+                    </button>
+                </div>
+            </header>
+
+            <!-- Statistics -->
+            <section class="stats-grid">
+                <div class="stat-card">
+                    <p>Total Applications</p>
+                    <h2 id="totalApplications">0</h2>
+                </div>
+                <div class="stat-card">
+                    <p>Interviews</p>
+                    <h2 id="interviewCount">0</h2>
+                </div>
+                <div class="stat-card">
+                    <p>Offers</p>
+                    <h2 id="offerCount">0</h2>
+                </div>
+                <div class="stat-card">
+                    <p>Rejected</p>
+                    <h2 id="rejectedCount">0</h2>
+                </div>
+                <button type="button" class="stat-card stat-card-alert" id="followUpCard"
+                        title="Show applications that need a follow-up">
+                    <p>Follow-ups due</p>
+                    <h2 id="followUpCount">0</h2>
+                </button>
+            </section>
+
+            <!-- Follow-up reminder -->
+            <div id="followUpBanner" class="follow-up-banner" hidden>
+                <span id="followUpText"></span>
+                <button type="button" id="showFollowUpsBtn" class="link-btn">Show them</button>
+            </div>
+
+            <!-- Insights: status breakdown, rates, weekly activity -->
+            <section class="insights-grid" id="insightsSection">
+
+                <div class="insight-card">
+                    <h2>Status breakdown</h2>
+                    <p class="insight-subtitle">Applications in each status</p>
+                    <div id="statusChart" class="bar-list" role="list"></div>
+                </div>
+
+                <div class="insight-card">
+                    <h2>Rates</h2>
+                    <p class="insight-subtitle">Share of all applications</p>
+                    <div id="ratesList" class="bar-list" role="list"></div>
+                    <p class="insight-note">
+                        Response = heard back (anything except Applied, No response or Withdrawn).
+                        Interview = reached Interview, Offer or Accepted.
+                        Offer = got an Offer or Accepted.
+                    </p>
+                </div>
+
+                <div class="insight-card">
+                    <h2>Weekly activity</h2>
+                    <p class="insight-subtitle">Applications sent, last 8 weeks</p>
+                    <div id="weeklyChart" class="bar-list" role="list"></div>
+                </div>
+
+            </section>
+
+            <div id="chartTooltip" class="chart-tooltip" role="tooltip"></div>
+
+            <!-- Applications -->
+            <section class="applications-section" id="applicationsSection">
+
+                <div class="section-header">
+                    <div>
+                        <h2>My Applications</h2>
+                        <p>Manage all your job applications in one place.</p>
+                    </div>
+                </div>
+
+                <div class="table-controls">
+                    <input type="search" id="searchInput" placeholder="Search company, job title or location…">
+
+                    <select id="statusFilter">
+                        <option value="ALL">All statuses</option>
+                        <option value="FOLLOW_UP">⚠ Follow-up due</option>
+                        <option value="APPLIED">Applied</option>
+                        <option value="INTERVIEW">Interview</option>
+                        <option value="OFFER">Offer</option>
+                        <option value="ACCEPTED">Accepted</option>
+                        <option value="REJECTED">Rejected</option>
+                        <option value="NO_RESPONSE">No response</option>
+                        <option value="WITHDRAWN">Withdrawn</option>
+                    </select>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th><button type="button" class="sort-btn" data-sort="companyName">Company</button></th>
+                                <th><button type="button" class="sort-btn" data-sort="jobTitle">Job Title</button></th>
+                                <th class="col-optional"><button type="button" class="sort-btn" data-sort="location">Location</button></th>
+                                <th><button type="button" class="sort-btn" data-sort="applicationDate">Applied</button></th>
+                                <th><button type="button" class="sort-btn" data-sort="status">Status</button></th>
+                                <th><button type="button" class="sort-btn" data-sort="followUpDate">Follow-up</button></th>
+                                <th class="col-optional">Job Link</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="applicationsTable"></tbody>
+                    </table>
+
+                    <div id="emptyMessage" class="empty-message" hidden>
+                        No applications found. Add your first application!
+                    </div>
+                </div>
+
+                <div class="pagination" id="pagination">
+                    <span id="pageInfo"></span>
+                    <button type="button" id="prevPageBtn" class="page-btn">‹ Previous</button>
+                    <button type="button" id="nextPageBtn" class="page-btn">Next ›</button>
+                </div>
+
+            </section>
+        </main>
+    </div>
+
+
+    <!-- Add / Edit modal -->
+    <div id="applicationModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h2 id="modalTitle">Add New Application</h2>
+                <button type="button" class="close-btn" data-close aria-label="Close">&times;</button>
+            </div>
+
+            <form id="applicationForm" novalidate>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="companyName">Company Name *</label>
+                        <input type="text" id="companyName" placeholder="e.g. Northwind Labs" maxlength="255" required>
+                        <small class="field-error" data-error-for="companyName"></small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="jobTitle">Job Title *</label>
+                        <input type="text" id="jobTitle" placeholder="e.g. Junior Developer" maxlength="255" required>
+                        <small class="field-error" data-error-for="jobTitle"></small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="location">Location</label>
+                        <input type="text" id="location" placeholder="e.g. Casablanca" maxlength="255">
+                        <small class="field-error" data-error-for="location"></small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="status">Status *</label>
+                        <select id="status" required>
+                            <option value="APPLIED">Applied</option>
+                            <option value="INTERVIEW">Interview</option>
+                            <option value="OFFER">Offer</option>
+                            <option value="ACCEPTED">Accepted</option>
+                            <option value="REJECTED">Rejected</option>
+                            <option value="NO_RESPONSE">No response</option>
+                            <option value="WITHDRAWN">Withdrawn</option>
+                        </select>
+                        <small class="field-error" data-error-for="status"></small>
+                    </div>
+
+                    <div class="form-group full">
+                        <label for="jobUrl">Job URL</label>
+                        <input type="url" id="jobUrl" placeholder="https://example.com/job" maxlength="2048"
+                               pattern="https?://.+" title="Must start with http:// or https://">
+                        <small class="field-error" data-error-for="jobUrl"></small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="applicationDate">Application Date</label>
+                        <input type="date" id="applicationDate">
+                        <small class="field-error" data-error-for="applicationDate"></small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="followUpDate">Follow up on</label>
+                        <input type="date" id="followUpDate">
+                        <small class="field-error" data-error-for="followUpDate"></small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="interviewDate">Interview date &amp; time</label>
+                        <input type="datetime-local" id="interviewDate">
+                        <small class="field-error" data-error-for="interviewDate"></small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="contactName">Recruiter / contact</label>
+                        <input type="text" id="contactName" placeholder="e.g. Alex Martin" maxlength="100">
+                        <small class="field-error" data-error-for="contactName"></small>
+                    </div>
+
+                    <div class="form-group full">
+                        <label for="contactEmail">Contact email</label>
+                        <input type="email" id="contactEmail" placeholder="recruiter@company.com" maxlength="150">
+                        <small class="field-error" data-error-for="contactEmail"></small>
+                    </div>
+
+                    <div class="form-group full">
+                        <label for="notes">Notes</label>
+                        <textarea id="notes" rows="3" maxlength="1000"
+                                  placeholder="Add notes about this application…"></textarea>
+                        <small class="field-error" data-error-for="notes"></small>
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="secondary-btn" data-close>Cancel</button>
+                    <button type="submit" id="saveBtn" class="primary-btn">Save Application</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- Details modal -->
+    <div id="detailsModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="detailsTitle">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h2 id="detailsTitle"></h2>
+                    <p id="detailsSubtitle" class="modal-subtitle"></p>
+                </div>
+                <button type="button" class="close-btn" data-close aria-label="Close">&times;</button>
+            </div>
+
+            <dl id="detailsList" class="details-list"></dl>
+
+            <h3 class="details-heading">Notes</h3>
+            <p id="detailsNotes" class="details-notes"></p>
+
+            <h3 class="details-heading">Status timeline</h3>
+            <ol id="detailsTimeline" class="timeline"></ol>
+
+            <div class="modal-actions">
+                <button type="button" class="secondary-btn" data-close>Close</button>
+                <button type="button" id="detailsEditBtn" class="primary-btn">Edit</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Confirm modal -->
+    <div id="confirmModal" class="modal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+        <div class="modal-content modal-small">
+            <h2 id="confirmTitle">Delete application?</h2>
+            <p id="confirmMessage" class="confirm-message"></p>
+            <div class="modal-actions">
+                <button type="button" id="confirmCancelBtn" class="secondary-btn">Cancel</button>
+                <button type="button" id="confirmOkBtn" class="danger-btn">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/common.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+# Runs JobTracker + MySQL.  Usage:
+#   1. copy .env.example to .env and set the passwords
+#   2. docker compose up --build
+#   3. open http://localhost:8080
+
+services:
+
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: job_tracker_db
+      MYSQL_USER: jobtracker_user
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:mysql://db:3306/job_tracker_db
+      DB_USERNAME: jobtracker_user
+      DB_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "8080:8080"
+
+volumes:
+  db-data:

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JobTracker | Sign in</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="auth-page">
+
+    <main class="auth-card">
+
+        <h1 class="logo">JobTracker<span>.</span></h1>
+        <p class="auth-subtitle">Keep every job application in one place.</p>
+
+        <div class="auth-tabs" role="tablist">
+            <button type="button" id="signInTab" class="auth-tab active" role="tab" aria-selected="true">
+                Sign in
+            </button>
+            <button type="button" id="registerTab" class="auth-tab" role="tab" aria-selected="false">
+                Create account
+            </button>
+        </div>
+
+        <form id="authForm" novalidate>
+
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" autocomplete="username" required>
+                <small class="field-error" data-error-for="username"></small>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" autocomplete="current-password" required>
+                <small class="field-error" data-error-for="password"></small>
+            </div>
+
+            <div class="form-group" id="confirmGroup" hidden>
+                <label for="confirmPassword">Confirm password</label>
+                <input type="password" id="confirmPassword" autocomplete="new-password">
+                <small class="field-error" data-error-for="confirmPassword"></small>
+            </div>
+
+            <p id="authError" class="auth-error" role="alert"></p>
+
+            <button type="submit" id="authSubmit" class="primary-btn full-width">
+                Sign in
+            </button>
+
+        </form>
+
+    </main>
+
+    <script src="js/common.js"></script>
+    <script src="js/login.js"></script>
+</body>
+</html>
