@@ -11,4 +11,6 @@ public interface StatusChangeRepository extends JpaRepository<StatusChange, Long
     List<StatusChange> findByApplicationIdOrderByChangedAtAscIdAsc(Long applicationId);
 
     void deleteByApplicationId(Long applicationId);
+
+    void deleteByApplicationUserId(Long userId);
 }

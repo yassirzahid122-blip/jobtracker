@@ -13,6 +13,44 @@ const passwordInput = document.getElementById("password");
 let registering = false;
 
 
+// Demo mode: show the "Try the demo" button instead of sign-in / sign-up
+function showSignInForm() {
+    document.getElementById("authTabs").hidden = false;
+    authForm.hidden = false;
+}
+
+Api.get("/api/auth/config")
+    .then(config => {
+        if (!config.demo) {
+            showSignInForm();
+            return;
+        }
+        document.getElementById("demoBox").hidden = false;
+
+        const hours = Math.round(config.sandboxLifetimeMinutes / 60);
+        document.getElementById("demoNote").textContent =
+            `Your sandbox and any changes you make are deleted after ${hours} hour${hours === 1 ? "" : "s"}.`;
+    })
+    .catch(showSignInForm); // config unavailable: offer the normal sign-in
+
+document.getElementById("demoBtn").addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    const error = document.getElementById("demoError");
+    error.textContent = "";
+    button.disabled = true;
+    button.textContent = "Preparing your sandbox…";
+
+    try {
+        await Api.post("/api/auth/demo-login");
+        window.location.href = "/";
+    } catch (e) {
+        error.textContent = e.message || "Could not start the demo. Please try again.";
+        button.disabled = false;
+        button.textContent = "Try the demo";
+    }
+});
+
+
 // Already signed in? Go straight to the dashboard.
 Api.get("/api/auth/me")
     .then(() => { window.location.href = "/"; })

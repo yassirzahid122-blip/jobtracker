@@ -286,6 +286,40 @@ button.stat-card {
     white-space: nowrap;
 }
 
+/* Demo mode */
+.demo-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    background-color: #eff6ff;
+    border: 1px solid #93c5fd;
+    color: #1e3a8a;
+    padding: 14px 18px;
+    border-radius: 10px;
+    margin-bottom: 25px;
+    font-size: 14px;
+}
+
+.demo-banner .link-btn {
+    color: #1d4ed8;
+    white-space: nowrap;
+    text-decoration: underline;
+}
+
+.demo-box p {
+    color: #334155;
+    font-size: 14px;
+    line-height: 1.5;
+    margin-bottom: 16px;
+}
+
+.demo-box .demo-note {
+    color: #64748b;
+    font-size: 12px;
+    margin: 12px 0 0;
+}
+
 .hint {
     color: #94a3b8;
     font-size: 12px;

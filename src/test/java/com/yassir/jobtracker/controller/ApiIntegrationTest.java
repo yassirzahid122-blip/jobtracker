@@ -240,4 +240,20 @@ class ApiIntegrationTest {
                         .content("hello"))
                 .andExpect(status().isUnsupportedMediaType());
     }
+
+    // ---------- normal (non-demo) mode ----------
+
+    @Test
+    void configReportsNormalMode() throws Exception {
+        mvc.perform(get("/api/auth/config"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.demo").value(false))
+                .andExpect(jsonPath("$.registration").value(true));
+    }
+
+    @Test
+    void demoSignInDoesNotExistOutsideDemoMode() throws Exception {
+        mvc.perform(post("/api/auth/demo-login").with(csrf()))
+                .andExpect(status().isNotFound());
+    }
 }

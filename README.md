@@ -18,6 +18,8 @@ Built with **Java 21, Spring Boot 4, Spring Security, Spring Data JPA, MySQL and
 - **Table tools.** Search, filter by status, sortable columns and pagination.
 - **CSV export.** Download everything to open in Excel or Google Sheets.
 - **REST API docs.** Interactive Swagger UI at `/swagger-ui.html`.
+- **Demo mode.** One click gives each visitor a private sandbox with sample data, no sign-up (see below).
+- **Brute-force protection.** Sign-in, sign-up and demo requests are limited to 10 per minute per IP address.
 
 | Applications | Details and timeline |
 |---|---|
@@ -89,6 +91,19 @@ docker compose up --build
 
 The app runs on <http://localhost:8080> with its own MySQL container.
 
+## Demo mode
+
+Start the app with the `demo` profile to run a public demo without MySQL:
+
+```bash
+SPRING_PROFILES_ACTIVE=demo ./mvnw spring-boot:run
+```
+
+- The sign-in page shows a **Try the demo** button instead of the sign-in form. Each click creates a private sandbox account (`demo-xxxxxx`) filled with 7 made-up applications, with dates relative to today.
+- Visitors never see each other's data. Sandboxes are deleted after 2 hours, and there are never more than 300 at once.
+- Sign-up is turned off, and everything lives in an in-memory H2 database that is wiped on restart.
+- Settings are in `src/main/resources/application-demo.properties`. Set `DEMO_SOURCE_URL` to show a "View the code" link in the demo banner.
+
 ## Tests
 
 ```bash
@@ -134,7 +149,11 @@ Errors always come back in the same JSON format:
 
 ## Deployment
 
-The Docker image runs on any container host (Render, Railway, Fly.io…). Set these environment variables:
+The Docker image runs on any container host (Render, Railway, Fly.io…).
+
+**Public demo** (no database needed): set `SPRING_PROFILES_ACTIVE=demo`, and optionally `DEMO_SOURCE_URL` to your GitHub repository. Run a single instance, because the demo data and the rate limit are kept in memory.
+
+**Real use with MySQL**: set these environment variables:
 
 | Variable | Example |
 |---|---|

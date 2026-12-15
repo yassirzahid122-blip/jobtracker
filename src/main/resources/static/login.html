@@ -13,7 +13,19 @@
         <h1 class="logo">JobTracker<span>.</span></h1>
         <p class="auth-subtitle">Keep every job application in one place.</p>
 
-        <div class="auth-tabs" role="tablist">
+        <!-- Demo mode only: shown by login.js when /api/auth/config says demo -->
+        <div id="demoBox" class="demo-box" hidden>
+            <p>
+                This is a live demo. Click below to get your own private sandbox,
+                filled with made-up applications. No sign-up needed.
+            </p>
+            <button type="button" id="demoBtn" class="primary-btn full-width">Try the demo</button>
+            <p id="demoNote" class="demo-note"></p>
+            <p id="demoError" class="auth-error" role="alert"></p>
+        </div>
+
+        <!-- tabs and form stay hidden until login.js knows whether this is the demo -->
+        <div class="auth-tabs" id="authTabs" role="tablist" hidden>
             <button type="button" id="signInTab" class="auth-tab active" role="tab" aria-selected="true">
                 Sign in
             </button>
@@ -22,7 +34,7 @@
             </button>
         </div>
 
-        <form id="authForm" novalidate>
+        <form id="authForm" novalidate hidden>
 
             <div class="form-group">
                 <label for="username">Username</label>

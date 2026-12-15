@@ -18,6 +18,8 @@ public interface JobApplicationRepository
 
     Optional<JobApplication> findByIdAndUserId(Long id, Long userId);
 
+    void deleteByUserId(Long userId);
+
     /** Gives applications created before accounts existed to the given user. */
     @Modifying
     @Query("update JobApplication a set a.user = :user where a.user is null")

@@ -41,12 +41,33 @@ document.addEventListener("DOMContentLoaded", async () => {
         const me = await Api.get("/api/auth/me");
         $("currentUser").textContent = me.username;
         await loadApplications();
+        showDemoBanner();
     } catch (error) {
         if (error.status !== 401) {
             Toast.error("Could not load your data. Is the server running?");
         }
     }
 });
+
+
+async function showDemoBanner() {
+    try {
+        const config = await Api.get("/api/auth/config");
+        if (!config.demo) {
+            return;
+        }
+        const hours = Math.round(config.sandboxLifetimeMinutes / 60);
+        $("demoBannerText").textContent =
+            `🧪 Demo sandbox: everything here is made up, and it's deleted after ${hours} hour${hours === 1 ? "" : "s"}. Feel free to add, edit and delete.`;
+        if (config.sourceUrl && isSafeUrl(config.sourceUrl)) {
+            $("demoSourceLink").href = config.sourceUrl;
+            $("demoSourceLink").hidden = false;
+        }
+        $("demoBanner").hidden = false;
+    } catch {
+        // not important: the dashboard works without the banner
+    }
+}
 
 
 async function loadApplications() {
