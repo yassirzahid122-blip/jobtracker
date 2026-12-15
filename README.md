@@ -4,6 +4,8 @@ A full-stack web app to track job applications: where you applied, what stage yo
 
 Built with **Java 21, Spring Boot 4, Spring Security, Spring Data JPA, MySQL and Flyway**, with a vanilla JavaScript frontend.
 
+**[▶ Try the live demo](https://yassirzahid122-blip.github.io/jobtracker/)**: one click, no sign-up, sample data only ([how it works](#live-demo)).
+
 ![Dashboard](docs/screenshots/dashboard.png)
 
 ## Features
