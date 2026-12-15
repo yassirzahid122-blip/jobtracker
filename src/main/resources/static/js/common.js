@@ -59,7 +59,7 @@ const Api = (() => {
         }
 
         if (response.status === 401 && !onLoginPage() && url !== "/login") {
-            window.location.href = "/login.html";
+            window.location.href = "login.html";
             throw new ApiError(401, "Please sign in");
         }
 

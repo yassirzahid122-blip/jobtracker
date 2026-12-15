@@ -57,8 +57,9 @@ async function showDemoBanner() {
             return;
         }
         const hours = Math.round(config.sandboxLifetimeMinutes / 60);
-        $("demoBannerText").textContent =
-            `🧪 Demo sandbox: everything here is made up, and it's deleted after ${hours} hour${hours === 1 ? "" : "s"}. Feel free to add, edit and delete.`;
+        $("demoBannerText").textContent = config.static
+            ? "🧪 Demo: everything here is made up and stays in your browser. Feel free to add, edit and delete; \"Log out\" resets it."
+            : `🧪 Demo sandbox: everything here is made up, and it's deleted after ${hours} hour${hours === 1 ? "" : "s"}. Feel free to add, edit and delete.`;
         if (config.sourceUrl && isSafeUrl(config.sourceUrl)) {
             $("demoSourceLink").href = config.sourceUrl;
             $("demoSourceLink").hidden = false;
@@ -799,7 +800,7 @@ function wireEvents() {
         try {
             await Api.postForm("/logout");
         } finally {
-            window.location.href = "/login.html";
+            window.location.href = "login.html";
         }
     });
 }

@@ -91,6 +91,12 @@ docker compose up --build
 
 The app runs on <http://localhost:8080> with its own MySQL container.
 
+## Live demo
+
+**Try it: <https://yassirzahid122-blip.github.io/jobtracker/>** (no sign-up).
+
+This online version is the real frontend running on GitHub Pages with a small in-browser stand-in for the REST API (`js/static-demo.js`), which follows the same validation rules, follow-up default and status history as the backend. Your sample data stays in your browser. To try the actual Spring Boot backend, run it locally or with Docker (below). The workflow in `.github/workflows/pages.yml` publishes it on every push.
+
 ## Demo mode
 
 Start the app with the `demo` profile to run a public demo without MySQL:

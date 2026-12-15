@@ -28,8 +28,9 @@ Api.get("/api/auth/config")
         document.getElementById("demoBox").hidden = false;
 
         const hours = Math.round(config.sandboxLifetimeMinutes / 60);
-        document.getElementById("demoNote").textContent =
-            `Your sandbox and any changes you make are deleted after ${hours} hour${hours === 1 ? "" : "s"}.`;
+        document.getElementById("demoNote").textContent = config.static
+            ? "This version runs entirely in your browser: your sample data is saved only on this device and reset when you log out."
+            : `Your sandbox and any changes you make are deleted after ${hours} hour${hours === 1 ? "" : "s"}.`;
     })
     .catch(showSignInForm); // config unavailable: offer the normal sign-in
 
@@ -42,7 +43,7 @@ document.getElementById("demoBtn").addEventListener("click", async (event) => {
 
     try {
         await Api.post("/api/auth/demo-login");
-        window.location.href = "/";
+        window.location.href = "./";
     } catch (e) {
         error.textContent = e.message || "Could not start the demo. Please try again.";
         button.disabled = false;
@@ -53,7 +54,7 @@ document.getElementById("demoBtn").addEventListener("click", async (event) => {
 
 // Already signed in? Go straight to the dashboard.
 Api.get("/api/auth/me")
-    .then(() => { window.location.href = "/"; })
+    .then(() => { window.location.href = "./"; })
     .catch(() => { /* not signed in: stay here */ });
 
 
@@ -132,7 +133,7 @@ authForm.addEventListener("submit", async (event) => {
         }
 
         await Api.postForm("/login", { username, password });
-        window.location.href = "/";
+        window.location.href = "./";
 
     } catch (error) {
         if (error.status === 401) {
