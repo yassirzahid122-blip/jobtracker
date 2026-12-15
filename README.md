@@ -159,8 +159,6 @@ The Docker image runs on any container host (Render, Railway, Fly.io…).
 
 **Public demo** (no database needed): set `SPRING_PROFILES_ACTIVE=demo`, and optionally `DEMO_SOURCE_URL` to your GitHub repository. Run a single instance, because the demo data and the rate limit are kept in memory.
 
-**On Render:** the repository includes a `render.yaml` Blueprint for the demo (free plan, Frankfurt, Java tuned for 512 MB). In Render choose **New > Blueprint**, connect this repository and click **Deploy Blueprint**. On the free plan the app sleeps after 15 minutes without visitors; the next visit wakes it in about a minute, and sandboxes from before are gone.
-
 **Real use with MySQL**: set these environment variables:
 
 | Variable | Example |
