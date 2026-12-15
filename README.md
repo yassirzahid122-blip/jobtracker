@@ -27,6 +27,10 @@ Built with **Java 21, Spring Boot 4, Spring Security, Spring Data JPA, MySQL and
 |---|---|
 | ![Applications](docs/screenshots/applications.png) | ![Details](docs/screenshots/details.png) |
 
+**Insights:** status breakdown, response / interview / offer rates and weekly activity.
+
+![Insights](docs/screenshots/insights.png)
+
 ## Tech stack
 
 | Layer | Technology |
@@ -111,6 +115,10 @@ SPRING_PROFILES_ACTIVE=demo ./mvnw spring-boot:run
 - Visitors never see each other's data. Sandboxes are deleted after 2 hours, and there are never more than 300 at once.
 - Sign-up is turned off, and everything lives in an in-memory H2 database that is wiped on restart.
 - Settings are in `src/main/resources/application-demo.properties`. Set `DEMO_SOURCE_URL` to show a "View the code" link in the demo banner.
+
+| Demo sign-in | Demo dashboard |
+|---|---|
+| ![Demo sign-in](docs/screenshots/demo-login.png) | ![Demo dashboard with the sandbox banner](docs/screenshots/demo-dashboard.png) |
 
 ## Tests
 
