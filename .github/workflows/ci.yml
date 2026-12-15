@@ -1,0 +1,48 @@
+# Runs every test on each push and pull request, including the Flyway
+# migration tests against a real MySQL (Testcontainers needs Docker,
+# which GitHub's Ubuntu runners have).
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Run tests
+        run: ./mvnw -B verify
+
+      - name: Test summary
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import glob, xml.etree.ElementTree as ET
+          t = f = e = s = 0
+          for path in glob.glob("target/surefire-reports/TEST-*.xml"):
+              r = ET.parse(path).getroot()
+              t += int(r.get("tests")); f += int(r.get("failures"))
+              e += int(r.get("errors")); s += int(r.get("skipped"))
+          print(f"### Tests: {t - f - e - s} passed, {f} failed, {e} errors, {s} skipped")
+          PY
+
+      - name: Keep test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: target/surefire-reports/

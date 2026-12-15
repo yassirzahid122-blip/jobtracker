@@ -1,5 +1,7 @@
 # JobTracker
 
+[![Tests](https://github.com/yassirzahid122-blip/jobtracker/actions/workflows/ci.yml/badge.svg)](https://github.com/yassirzahid122-blip/jobtracker/actions/workflows/ci.yml)
+
 A full-stack web app to track job applications: where you applied, what stage you're at, when to follow up, and how your search is going overall.
 
 Built with **Java 21, Spring Boot 4, Spring Security, Spring Data JPA, MySQL and Flyway**, with a vanilla JavaScript frontend.
