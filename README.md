@@ -4,7 +4,7 @@
 
 A full-stack web app to track job applications: where you applied, what stage you're at, when to follow up, and how your search is going overall.
 
-Built with **Java 21, Spring Boot 4, Spring Security, Spring Data JPA, MySQL and Flyway**, with a vanilla JavaScript frontend.
+Built with **Java 21, Spring Boot 4, Spring Security, Spring Data JPA, MySQL and Flyway**, with a vanilla JavaScript frontend styled after shadcn/ui.
 
 **[▶ Try the live demo](https://yassirzahid122-blip.github.io/jobtracker/)**: one click, no sign-up, sample data only ([how it works](#live-demo)).
 
@@ -16,22 +16,27 @@ Built with **Java 21, Spring Boot 4, Spring Security, Spring Data JPA, MySQL and
 - **Full application tracking.** Company, job title, location, link, status, notes, recruiter contact, interview date and follow-up date.
 - **Safe links.** Only `http(s)` job links are accepted and displayed, so a `javascript:` URL can never run.
 - **Seven statuses.** Applied, Interview, Offer, Accepted, Rejected, No response and Withdrawn.
-- **Follow-up reminders.** A follow-up date is set automatically 7 days after you apply. Overdue follow-ups are highlighted and listed in a banner.
+- **Follow-up reminders.** A follow-up date is set automatically 7 days after you apply. Overdue follow-ups are highlighted, counted in the sidebar and listed on the "Follow-ups due" card, which filters the table to them.
 - **Status timeline.** Every status change is recorded, so you can see how each application progressed.
-- **Insights.** A status breakdown, response, interview and offer rates, and weekly activity, drawn as lightweight bar charts with hover tooltips (no chart library).
+- **Insights.** An activity chart of applications sent (last 3 months, 30 days or 7 days, with a hover tooltip), a status breakdown, and response, interview and offer rates. Drawn in plain SVG and CSS, no chart library.
 - **Table tools.** Search, filter by status, sortable columns and pagination.
 - **CSV export.** Download everything to open in Excel or Google Sheets.
 - **REST API docs.** Interactive Swagger UI at `/swagger-ui.html`.
 - **Demo mode.** One click gives each visitor a private sandbox with sample data, no sign-up (see below).
+- **Light and dark mode.** A switch in the header; the choice is remembered, and until you pick one the app follows your system setting.
 - **Brute-force protection.** Sign-in, sign-up and demo requests are limited to 10 per minute per IP address.
 
 | Applications | Details and timeline |
 |---|---|
 | ![Applications](docs/screenshots/applications.png) | ![Details](docs/screenshots/details.png) |
 
-**Insights:** status breakdown, response / interview / offer rates and weekly activity.
+**Insights:** applications sent over time, status breakdown, and response, interview and offer rates.
 
 ![Insights](docs/screenshots/insights.png)
+
+**Dark mode:**
+
+![Dashboard in dark mode](docs/screenshots/dark-dashboard.png)
 
 ## Tech stack
 
@@ -39,7 +44,7 @@ Built with **Java 21, Spring Boot 4, Spring Security, Spring Data JPA, MySQL and
 |---|---|
 | Backend | Java 21, Spring Boot 4.2 (Web MVC, Data JPA, Validation, Security) |
 | Database | MySQL 8, with schema migrations managed by Flyway |
-| Frontend | HTML, CSS, vanilla JavaScript (no frameworks) |
+| Frontend | HTML, CSS, vanilla JavaScript (no frameworks), in the shadcn/ui look (dashboard-01 layout, Violet Bloom theme, Plus Jakarta Sans, Lucide icons) |
 | API docs | springdoc-openapi (Swagger UI) |
 | Tests | JUnit 5, Mockito, Spring MockMvc, H2 in-memory database, Testcontainers (MySQL) |
 | DevOps | Docker, Docker Compose |

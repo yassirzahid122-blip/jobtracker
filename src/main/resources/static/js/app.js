@@ -24,7 +24,8 @@ const state = {
     applications: [],
     sortKey: "applicationDate",
     sortDir: "desc",
-    page: 1
+    page: 1,
+    rangeDays: 90
 };
 
 const $ = (id) => document.getElementById(id);
@@ -40,6 +41,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     try {
         const me = await Api.get("/api/auth/me");
         $("currentUser").textContent = me.username;
+        $("userAvatar").textContent = me.username.replace(/[^a-z0-9]/gi, "").slice(0, 2) || "?";
         await loadApplications();
         showDemoBanner();
     } catch (error) {
@@ -58,11 +60,13 @@ async function showDemoBanner() {
         }
         const hours = Math.round(config.sandboxLifetimeMinutes / 60);
         $("demoBannerText").textContent = config.static
-            ? "🧪 Demo: everything here is made up and stays in your browser. Feel free to add, edit and delete; \"Log out\" resets it."
-            : `🧪 Demo sandbox: everything here is made up, and it's deleted after ${hours} hour${hours === 1 ? "" : "s"}. Feel free to add, edit and delete.`;
+            ? "You're in the demo. The applications are made up and saved only in this browser. Log out to start over."
+            : `You're in a demo sandbox. The applications are made up, and everything is deleted after ${hours} hour${hours === 1 ? "" : "s"}.`;
         if (config.sourceUrl && isSafeUrl(config.sourceUrl)) {
             $("demoSourceLink").href = config.sourceUrl;
             $("demoSourceLink").hidden = false;
+            $("sidebarSourceLink").href = config.sourceUrl;
+            $("sidebarSourceLink").hidden = false;
         }
         $("demoBanner").hidden = false;
     } catch {
@@ -79,7 +83,8 @@ async function loadApplications() {
 
 function render() {
     updateStatistics();
-    updateFollowUpBanner();
+    updateFollowUps();
+    renderActivity();
     renderInsights();
     renderTable();
 }
@@ -129,40 +134,87 @@ function el(tag, { className, text, attrs } = {}, children = []) {
     return node;
 }
 
+/** An icon from the sprite in index.html */
+function icon(name, className = "icon") {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", className);
+    svg.setAttribute("aria-hidden", "true");
+    const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+    use.setAttribute("href", `#i-${name}`);
+    svg.appendChild(use);
+    return svg;
+}
+
 function statusBadge(status) {
     return el("span", {
-        className: `status-badge status-${status.toLowerCase().replace("_", "-")}`,
+        className: `badge status-badge status-${status.toLowerCase().replace("_", "-")}`,
         text: STATUS_LABELS[status] || status
     });
 }
 
+const plural = (n, word, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
+
 
 // ==========================================
-// 3. STATISTICS + FOLLOW-UPS
+// 3. KPI CARDS + FOLLOW-UPS
 // ==========================================
 
 function updateStatistics() {
     const apps = state.applications;
+    const total = apps.length;
     const count = (...statuses) => apps.filter(a => statuses.includes(a.status)).length;
+    const weekAgo = Dates.addDays(Dates.today(), -6);
 
-    $("totalApplications").textContent = apps.length;
+    // Total applications
+    const thisWeek = apps.filter(a => a.applicationDate && a.applicationDate >= weekAgo).length;
+    const companies = new Set(apps.map(a => a.companyName.trim().toLowerCase())).size;
+    $("totalApplications").textContent = total;
+    $("weekBadgeText").textContent = `+${thisWeek} this week`;
+    $("activeText").textContent = `${apps.filter(a => ACTIVE_STATUSES.includes(a.status)).length} still in progress`;
+    $("companiesText").textContent = `Across ${plural(companies, "company", "companies")}`;
+
+    // Response rate
+    const responded = total - count("APPLIED", "NO_RESPONSE", "WITHDRAWN");
+    $("responseRate").textContent = formatPercent(responded, total);
+    $("responseBadge").textContent = `${responded} of ${total}`;
+    $("responseText").textContent = responded === 0
+        ? "No replies yet"
+        : `Heard back from ${plural(responded, "company", "companies")}`;
+    $("ratesText").textContent =
+        `Interview ${formatPercent(count("INTERVIEW", "OFFER", "ACCEPTED"), total)}, offer ${formatPercent(count("OFFER", "ACCEPTED"), total)}`;
+
+    // Interviews
+    const offers = count("OFFER", "ACCEPTED");
     $("interviewCount").textContent = count("INTERVIEW");
-    $("offerCount").textContent = count("OFFER", "ACCEPTED");
-    $("rejectedCount").textContent = count("REJECTED");
-    $("followUpCount").textContent = apps.filter(isFollowUpDue).length;
+    $("offerBadge").textContent = plural(offers, "offer");
+    const next = apps.filter(hasUpcomingInterview)
+        .sort((a, b) => a.interviewDate.localeCompare(b.interviewDate))[0];
+    $("nextInterviewTitle").textContent = next ? `Next: ${next.companyName}` : "No interview scheduled";
+    $("nextInterviewText").textContent = next
+        ? Dates.formatDateTime(next.interviewDate)
+        : "Add the date when you get one";
 }
 
-function updateFollowUpBanner() {
+function updateFollowUps() {
     const due = state.applications.filter(isFollowUpDue);
 
-    $("followUpBanner").hidden = due.length === 0;
+    $("followUpCount").textContent = due.length;
     $("followUpCard").classList.toggle("has-alert", due.length > 0);
+    $("followUpNavCount").textContent = due.length;
+    $("followUpNavCount").hidden = due.length === 0;
+
+    const badge = $("followUpBadge");
+    badge.className = due.length > 0 ? "badge badge-warning" : "badge";
+    badge.textContent = due.length > 0 ? "Overdue" : "Up to date";
 
     if (due.length > 0) {
         const names = due.slice(0, 3).map(a => a.companyName).join(", ");
         const more = due.length > 3 ? ` and ${due.length - 3} more` : "";
-        $("followUpText").textContent =
-            `⏰ Time to follow up with ${names}${more}.`;
+        $("followUpTitle").textContent = "Time to follow up";
+        $("followUpText").textContent = names + more;
+    } else {
+        $("followUpTitle").textContent = "Nothing to chase";
+        $("followUpText").textContent = "Reminders show up here when a follow-up date passes";
     }
 }
 
@@ -175,8 +227,116 @@ function showFollowUps() {
 
 
 // ==========================================
-// 4. INSIGHTS: STATUS BREAKDOWN, RATES, WEEKLY
-// (bar-list design by Claude Code, extended)
+// 4. ACTIVITY CHART: running total of applications sent
+// ==========================================
+
+const RANGE_LABELS = { 90: "the last 3 months", 30: "the last 30 days", 7: "the last 7 days" };
+
+function activitySeries(days) {
+    const today = Dates.today();
+    const dates = state.applications.map(a => a.applicationDate).filter(Boolean).sort();
+    const points = [];
+    for (let offset = -days; offset <= 0; offset++) {
+        const day = Dates.addDays(today, offset);
+        let total = 0;
+        while (total < dates.length && dates[total] <= day) {
+            total++;
+        }
+        const added = dates.filter(d => d === day).length;
+        points.push({ day, total, added });
+    }
+    return points;
+}
+
+function renderActivity() {
+    const days = state.rangeDays;
+    const box = $("activityChart");
+    const points = activitySeries(days);
+    const sentInRange = points.reduce((sum, p) => sum + p.added, 0);
+
+    $("activityText").textContent =
+        `${plural(sentInRange, "application")} sent in ${RANGE_LABELS[days]}, shown as a running total`;
+
+    document.querySelectorAll("[data-range]").forEach(btn =>
+        btn.setAttribute("aria-pressed", String(Number(btn.dataset.range) === days)));
+
+    if (state.applications.length === 0) {
+        box.replaceChildren(el("div", { className: "chart-empty", text: "Your activity shows up here once you add an application." }));
+        return;
+    }
+
+    const W = 1000;
+    const H = 250;
+    const top = 12;
+    const max = Math.max(...points.map(p => p.total), 1);
+    const niceMax = Math.max(4, Math.ceil(max / 4) * 4);
+    const x = (i) => (i / (points.length - 1)) * W;
+    const y = (v) => H - (v / niceMax) * (H - top);
+
+    const line = points.map((p, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)} ${y(p.total).toFixed(1)}`).join("");
+    const area = `${line}L${W} ${H}L0 ${H}Z`;
+    const grid = [0.25, 0.5, 0.75, 1].map(f => `M0 ${y(niceMax * f).toFixed(1)}H${W}`).join("");
+
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("class", "area-chart");
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.setAttribute("preserveAspectRatio", "none");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label",
+        `Running total of applications over ${RANGE_LABELS[days]}: from ${points[0].total} to ${points[points.length - 1].total}`);
+    svg.innerHTML = `
+        <defs>
+            <linearGradient id="areaFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" style="stop-color: var(--primary)" stop-opacity="0.3"/>
+                <stop offset="100%" style="stop-color: var(--primary)" stop-opacity="0.02"/>
+            </linearGradient>
+        </defs>
+        <path class="grid-line" d="${grid}" vector-effect="non-scaling-stroke"/>
+        <path class="area" d="${area}"/>
+        <path class="line" d="${line}"/>`;
+
+    // x axis: 5 evenly spaced dates
+    const fmt = (iso) => Dates.parse(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    const ticks = [0, 0.25, 0.5, 0.75, 1].map(f => points[Math.round(f * (points.length - 1))].day);
+    const axis = el("div", { className: "chart-axis", attrs: { "aria-hidden": "true" } },
+        ticks.map(t => el("span", { text: fmt(t) })));
+
+    // hover: crosshair, point and tooltip
+    const cursor = el("div", { className: "chart-cursor", attrs: { hidden: "" } });
+    const dot = el("div", { className: "chart-point", attrs: { hidden: "" } });
+    const tip = el("div", { className: "chart-tip", attrs: { hidden: "" } });
+
+    const hide = () => [cursor, dot, tip].forEach(n => { n.hidden = true; });
+    svg.addEventListener("pointerleave", hide);
+    svg.addEventListener("pointermove", (event) => {
+        const rect = svg.getBoundingClientRect();
+        const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+        const i = Math.round(ratio * (points.length - 1));
+        const p = points[i];
+        const left = (i / (points.length - 1)) * rect.width;
+        const topPx = (y(p.total) / H) * rect.height;
+
+        cursor.style.left = `${left}px`;
+        dot.style.left = `${left}px`;
+        dot.style.top = `${topPx}px`;
+
+        tip.replaceChildren(
+            el("strong", { text: Dates.parse(p.day).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) }),
+            el("div", { className: "row" }, [el("span", { className: "legend-swatch" }), el("span", { text: "Total sent" }), el("b", { text: String(p.total) })]),
+            el("div", { className: "row" }, [el("span", { className: "legend-swatch", attrs: { style: "background: #d4d4d4" } }), el("span", { text: "Sent that day" }), el("b", { text: String(p.added) })])
+        );
+        [cursor, dot, tip].forEach(n => { n.hidden = false; });
+        const tipWidth = tip.offsetWidth;
+        tip.style.left = `${left + 12 + tipWidth > rect.width ? left - 12 - tipWidth : left + 12}px`;
+    });
+
+    box.replaceChildren(svg, cursor, dot, tip, axis);
+}
+
+
+// ==========================================
+// 5. INSIGHTS: STATUS BREAKDOWN, CONVERSION
 // ==========================================
 
 // One labeled row: name, bar, value at the bar's tip
@@ -225,39 +385,7 @@ function hideTooltip() {
 }
 
 function emptyInsight() {
-    return el("p", { className: "insight-empty", text: "Add applications to see insights." });
-}
-
-function weeklyCounts(weeks = 8) {
-    // Monday of the current week
-    const now = new Date();
-    const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
-
-    const starts = [];
-    for (let i = weeks - 1; i >= 0; i--) {
-        const start = new Date(monday);
-        start.setDate(start.getDate() - i * 7);
-        starts.push(Dates.toIso(start));
-    }
-
-    const counts = starts.map(() => 0);
-
-    state.applications.forEach(app => {
-        if (!app.applicationDate) {
-            return;
-        }
-        for (let i = starts.length - 1; i >= 0; i--) {
-            if (app.applicationDate >= starts[i]) {
-                if (i < starts.length - 1 || Dates.daysBetween(starts[i], app.applicationDate) < 7) {
-                    counts[i]++;
-                }
-                break;
-            }
-        }
-    });
-
-    return starts.map((start, i) => ({ start, count: counts[i] }));
+    return el("p", { className: "insight-empty", text: "Add applications to see this." });
 }
 
 function renderInsights() {
@@ -269,7 +397,6 @@ function renderInsights() {
     if (total === 0) {
         $("statusChart").replaceChildren(emptyInsight());
         $("ratesList").replaceChildren(emptyInsight());
-        $("weeklyChart").replaceChildren(emptyInsight());
         return;
     }
 
@@ -286,7 +413,7 @@ function renderInsights() {
         `${STATUS_LABELS[status]}: ${counts[status]} of ${total} (${formatPercent(counts[status], total)})`
     )));
 
-    // Rates: each bar is a share of all applications
+    // Conversion: each bar is a share of all applications
     const rates = [
         { label: "Response", part: total - count("APPLIED", "NO_RESPONSE", "WITHDRAWN") },
         { label: "Interview", part: count("INTERVIEW", "OFFER", "ACCEPTED") },
@@ -299,26 +426,11 @@ function renderInsights() {
         rate.part / total,
         `${rate.label} rate: ${rate.part} of ${total} applications`
     )));
-
-    // Weekly activity
-    const weeks = weeklyCounts();
-    const maxWeek = Math.max(...weeks.map(w => w.count), 1);
-
-    $("weeklyChart").replaceChildren(...weeks.map(week => {
-        const label = Dates.parse(week.start)
-            .toLocaleDateString(undefined, { day: "numeric", month: "short" });
-        return createBarRow(
-            label,
-            String(week.count),
-            week.count / maxWeek,
-            `Week of ${label}: ${week.count} application${week.count === 1 ? "" : "s"}`
-        );
-    }));
 }
 
 
 // ==========================================
-// 5. TABLE: FILTER, SORT, PAGINATE
+// 6. TABLE: FILTER, SORT, PAGINATE
 // ==========================================
 
 function filteredApplications() {
@@ -369,15 +481,23 @@ function renderTable() {
     const tbody = $("applicationsTable");
     tbody.replaceChildren(...pageRows.map(buildRow));
 
-    $("emptyMessage").hidden = rows.length > 0;
-    $("emptyMessage").textContent = state.applications.length === 0
-        ? "No applications yet. Add your first application!"
-        : "No applications match your search.";
+    const empty = $("emptyMessage");
+    empty.hidden = rows.length > 0;
+    if (rows.length === 0) {
+        const none = state.applications.length === 0;
+        empty.replaceChildren(
+            el("strong", { text: none ? "No applications yet" : "No matches" }),
+            el("span", { text: none
+                ? "Add the first job you applied to, and JobTracker will remind you when to follow up."
+                : "Try another search or status." })
+        );
+    }
 
     // pagination
-    $("pagination").hidden = rows.length <= PAGE_SIZE;
-    $("pageInfo").textContent =
-        `Showing ${rows.length === 0 ? 0 : start + 1}–${start + pageRows.length} of ${rows.length}`;
+    $("pageInfo").textContent = rows.length === 0
+        ? "0 applications"
+        : `Showing ${start + 1}–${start + pageRows.length} of ${plural(rows.length, "application")}`;
+    $("pageNumber").textContent = `Page ${state.page} of ${totalPages}`;
     $("prevPageBtn").disabled = state.page <= 1;
     $("nextPageBtn").disabled = state.page >= totalPages;
 
@@ -397,66 +517,85 @@ function buildRow(app) {
         row.classList.add("needs-follow-up");
     }
 
-    // Company (+ notes indicator)
-    const company = el("td", {}, [el("strong", { text: app.companyName })]);
+    // Company + job title (+ notes indicator)
+    const name = el("strong", { text: app.companyName });
     if (app.notes) {
-        company.appendChild(el("span", {
-            className: "notes-icon",
-            text: "📝",
-            attrs: { title: app.notes, "aria-label": "Has notes" }
-        }));
+        const notes = icon("note", "icon notes-icon");
+        notes.setAttribute("aria-hidden", "false");
+        notes.setAttribute("role", "img");
+        notes.setAttribute("aria-label", "Has notes");
+        notes.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "title")).textContent = app.notes;
+        name.appendChild(notes);
     }
+    const company = el("td", {}, [el("div", { className: "cell-company" }, [
+        name,
+        el("span", { className: "sub-text", text: app.jobTitle })
+    ])]);
 
     // Status (+ upcoming interview)
-    const status = el("td", {}, [statusBadge(app.status)]);
+    const statusStack = el("div", { className: "cell-stack" }, [statusBadge(app.status)]);
     if (hasUpcomingInterview(app)) {
-        status.appendChild(el("div", {
-            className: "sub-text",
-            text: `📅 ${Dates.formatDateTime(app.interviewDate)}`
-        }));
+        const when = new Date(app.interviewDate).toLocaleString(undefined,
+            { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+        statusStack.appendChild(el("span", {
+            className: "sub-text cell-inline",
+            attrs: { "aria-label": `Interview ${when}` }
+        }, [icon("calendar", "icon icon-sm"), el("span", { text: when })]));
     }
+    const status = el("td", {}, [statusStack]);
 
     // Follow-up
-    const followUp = el("td");
+    const followUp = el("td", { className: "num" });
     if (app.followUpDate && ACTIVE_STATUSES.includes(app.status)) {
-        followUp.appendChild(el("span", { text: Dates.format(app.followUpDate) }));
         if (isFollowUpDue(app)) {
-            followUp.appendChild(el("span", { className: "due-pill", text: "Due" }));
+            followUp.appendChild(el("span", { className: "cell-inline" }, [
+                el("span", { className: "due-text", text: Dates.format(app.followUpDate) }),
+                el("span", { className: "badge badge-warning", text: "Due" })
+            ]));
+        } else {
+            followUp.textContent = Dates.format(app.followUpDate);
         }
     } else {
-        followUp.textContent = "—";
+        followUp.appendChild(el("span", { className: "muted-text", text: "—" }));
     }
 
-    // Job link
+    // Job posting link
     const link = el("td", { className: "col-optional" });
     if (app.jobUrl && isSafeUrl(app.jobUrl)) {
-        link.appendChild(el("a", {
+        const a = el("a", {
             className: "job-link",
-            text: "Open ↗",
-            attrs: { href: app.jobUrl, target: "_blank", rel: "noopener noreferrer" }
-        }));
+            text: "Open",
+            attrs: { href: app.jobUrl, target: "_blank", rel: "noopener noreferrer",
+                     "aria-label": `Open the job posting for ${app.companyName} (new tab)` }
+        });
+        a.appendChild(icon("external"));
+        link.appendChild(a);
     } else {
-        link.textContent = "—";
+        link.appendChild(el("span", { className: "muted-text", text: "—" }));
     }
 
     // Actions
-    const viewBtn = el("button", { className: "view-btn", text: "View", attrs: { type: "button" } });
-    const editBtn = el("button", { className: "edit-btn", text: "Edit", attrs: { type: "button" } });
-    const deleteBtn = el("button", { className: "delete-btn", text: "Delete", attrs: { type: "button" } });
-
-    viewBtn.addEventListener("click", () => openDetails(app));
-    editBtn.addEventListener("click", () => openForm(app));
-    deleteBtn.addEventListener("click", () => deleteApplication(app));
+    const action = (name, label, className, handler) => {
+        const btn = el("button", {
+            className: `btn btn-ghost btn-icon ${className}`,
+            attrs: { type: "button", "aria-label": `${label} ${app.companyName}`, title: label }
+        }, [icon(name)]);
+        btn.addEventListener("click", handler);
+        return btn;
+    };
 
     row.append(
         company,
-        el("td", { text: app.jobTitle }),
-        el("td", { className: "col-optional", text: app.location || "—" }),
-        el("td", { text: Dates.format(app.applicationDate) }),
         status,
+        el("td", { className: "num", text: Dates.format(app.applicationDate) }),
         followUp,
+        el("td", { className: "col-optional", text: app.location || "—" }),
         link,
-        el("td", { className: "actions" }, [viewBtn, editBtn, deleteBtn])
+        el("td", { className: "actions" }, [
+            action("eye", "View", "view-btn", () => openDetails(app)),
+            action("pencil", "Edit", "edit-btn", () => openForm(app)),
+            action("trash", "Delete", "delete-btn", () => deleteApplication(app))
+        ])
     );
 
     return row;
@@ -464,7 +603,7 @@ function buildRow(app) {
 
 
 // ==========================================
-// 6. MODALS
+// 7. MODALS
 // ==========================================
 
 function openModal(id) {
@@ -501,7 +640,9 @@ function openForm(app = null) {
     editingId = app ? app.id : null;
 
     if (app) {
-        $("modalTitle").textContent = "Edit Application";
+        $("modalTitle").textContent = "Edit application";
+        $("modalSubtitle").textContent = `${app.companyName}, ${app.jobTitle}`;
+        $("saveBtn").textContent = "Save changes";
         FORM_FIELDS.forEach(field => {
             let value = app[field] || "";
             if (field === "interviewDate" && value) {
@@ -510,7 +651,9 @@ function openForm(app = null) {
             $(field).value = value;
         });
     } else {
-        $("modalTitle").textContent = "Add New Application";
+        $("modalTitle").textContent = "Add application";
+        $("modalSubtitle").textContent = "Company and job title are required. The follow-up date is set a week out.";
+        $("saveBtn").textContent = "Add application";
         $("applicationDate").value = Dates.today();
         $("followUpDate").value = Dates.addDays(Dates.today(), 7);
         $("status").value = "APPLIED";
@@ -597,7 +740,7 @@ async function saveApplication(event) {
     try {
         if (editingId) {
             await Api.put(`${API_URL}/${editingId}`, data);
-            Toast.success("Application updated");
+            Toast.success("Changes saved");
         } else {
             await Api.post(API_URL, data);
             Toast.success("Application added");
@@ -625,19 +768,19 @@ async function openDetails(app) {
     detailsApp = app;
 
     $("detailsTitle").textContent = app.companyName;
-    $("detailsSubtitle").textContent = [app.jobTitle, app.location].filter(Boolean).join(" · ");
+    $("detailsSubtitle").textContent = app.location ? `${app.jobTitle}, ${app.location}` : app.jobTitle;
 
     const rows = [
         ["Status", statusBadge(app.status)],
         ["Applied", Dates.format(app.applicationDate)],
         ["Follow up on", app.followUpDate ? Dates.format(app.followUpDate) : "—"],
-        ["Interview", Dates.formatDateTime(app.interviewDate)],
+        ["Interview", app.interviewDate ? Dates.formatDateTime(app.interviewDate) : "—"],
         ["Contact", app.contactName || "—"],
         ["Email", app.contactEmail
             ? el("a", { text: app.contactEmail, attrs: { href: `mailto:${app.contactEmail}` } })
             : "—"],
         ["Job link", app.jobUrl && isSafeUrl(app.jobUrl)
-            ? el("a", { text: "Open job posting ↗", attrs: { href: app.jobUrl, target: "_blank", rel: "noopener noreferrer" } })
+            ? el("a", { text: "Open job posting", attrs: { href: app.jobUrl, target: "_blank", rel: "noopener noreferrer" } })
             : "—"]
     ];
 
@@ -651,7 +794,7 @@ async function openDetails(app) {
         return [el("dt", { text: label }), dd];
     }));
 
-    $("detailsNotes").textContent = app.notes || "No notes yet.";
+    $("detailsNotes").textContent = app.notes || "No notes yet. Use Edit application to add some.";
     $("detailsTimeline").replaceChildren(el("li", { className: "muted", text: "Loading…" }));
 
     openModal("detailsModal");
@@ -715,7 +858,7 @@ function confirmDialog(message) {
 
 async function deleteApplication(app) {
     const confirmed = await confirmDialog(
-        `This will permanently delete your application to ${app.companyName} (${app.jobTitle}).`);
+        `Your application to ${app.companyName} (${app.jobTitle}) and its status history will be removed. This can't be undone.`);
 
     if (!confirmed) {
         return;
@@ -732,7 +875,7 @@ async function deleteApplication(app) {
 
 
 // ==========================================
-// 7. EVENTS
+// 8. EVENTS
 // ==========================================
 
 function wireEvents() {
@@ -786,7 +929,20 @@ function wireEvents() {
 
     // Follow-up shortcuts
     $("followUpCard").addEventListener("click", showFollowUps);
-    $("showFollowUpsBtn").addEventListener("click", showFollowUps);
+    $("followUpNav").addEventListener("click", showFollowUps);
+
+    // Chart time range
+    document.querySelectorAll("[data-range]").forEach(btn =>
+        btn.addEventListener("click", () => {
+            state.rangeDays = Number(btn.dataset.range);
+            renderActivity();
+        }));
+
+    // Sidebar toggle
+    $("sidebarToggle").addEventListener("click", () => {
+        const collapsed = $("app").classList.toggle("sidebar-collapsed");
+        $("sidebarToggle").setAttribute("aria-expanded", String(!collapsed));
+    });
 
     // Sidebar: highlight the clicked section
     document.querySelectorAll(".nav-link[data-section]").forEach(link =>

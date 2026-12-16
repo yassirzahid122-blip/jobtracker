@@ -26,10 +26,12 @@ Api.get("/api/auth/config")
             return;
         }
         document.getElementById("demoBox").hidden = false;
+        document.getElementById("authTitle").textContent = "Try JobTracker";
+        document.getElementById("authSubtitle").textContent = "A live demo with sample data.";
 
         const hours = Math.round(config.sandboxLifetimeMinutes / 60);
         document.getElementById("demoNote").textContent = config.static
-            ? "This version runs entirely in your browser: your sample data is saved only on this device and reset when you log out."
+            ? "The demo runs in your browser. Your sample data stays on this device and resets when you log out."
             : `Your sandbox and any changes you make are deleted after ${hours} hour${hours === 1 ? "" : "s"}.`;
     })
     .catch(showSignInForm); // config unavailable: offer the normal sign-in
@@ -68,6 +70,10 @@ function setMode(isRegister) {
 
     confirmGroup.hidden = !isRegister;
     authSubmit.textContent = isRegister ? "Create account" : "Sign in";
+    document.getElementById("authTitle").textContent = isRegister ? "Create your account" : "Welcome back";
+    document.getElementById("authSubtitle").textContent = isRegister
+        ? "Pick a username and a password of at least 8 characters."
+        : "Sign in to see your applications and follow-ups.";
     passwordInput.autocomplete = isRegister ? "new-password" : "current-password";
 
     clearErrors();

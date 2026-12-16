@@ -1,66 +1,88 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <script src="js/theme.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>JobTracker | Sign in</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="auth-page">
 
-    <main class="auth-card">
+    <button type="button" class="btn btn-ghost btn-icon theme-toggle auth-theme-toggle" data-theme-toggle aria-label="Switch to dark mode">
+        <svg class="icon icon-moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="icon icon-sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+    </button>
 
-        <h1 class="logo">JobTracker<span>.</span></h1>
-        <p class="auth-subtitle">Keep every job application in one place.</p>
+    <main class="auth-wrap">
 
-        <!-- Demo mode only: shown by login.js when /api/auth/config says demo -->
-        <div id="demoBox" class="demo-box" hidden>
-            <p>
-                This is a live demo. Click below to get your own private sandbox,
-                filled with made-up applications. No sign-up needed.
-            </p>
-            <button type="button" id="demoBtn" class="primary-btn full-width">Try the demo</button>
-            <p id="demoNote" class="demo-note"></p>
-            <p id="demoError" class="auth-error" role="alert"></p>
+        <span class="brand" aria-hidden="true">
+            <span class="brand-mark">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect x="2" y="6" width="20" height="14" rx="2"/></svg>
+            </span>
+            JobTracker
+        </span>
+
+        <div class="card auth-card">
+
+            <div class="auth-head">
+                <h1 id="authTitle">Welcome back</h1>
+                <p id="authSubtitle">Sign in to see your applications and follow-ups.</p>
+            </div>
+
+            <!-- Demo mode only: shown by login.js when /api/auth/config says demo -->
+            <div id="demoBox" class="demo-box" hidden>
+                <p>
+                    Get your own private sandbox with sample applications, follow-ups and charts.
+                    No account needed.
+                </p>
+                <button type="button" id="demoBtn" class="btn btn-primary btn-full">Try the demo</button>
+                <p id="demoNote" class="demo-note"></p>
+                <p id="demoError" class="auth-error" role="alert"></p>
+            </div>
+
+            <!-- tabs and form stay hidden until login.js knows whether this is the demo -->
+            <div class="auth-tabs" id="authTabs" role="tablist" hidden>
+                <button type="button" id="signInTab" class="auth-tab active" role="tab" aria-selected="true">
+                    Sign in
+                </button>
+                <button type="button" id="registerTab" class="auth-tab" role="tab" aria-selected="false">
+                    Create account
+                </button>
+            </div>
+
+            <form id="authForm" novalidate hidden>
+
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" class="input" autocomplete="username" required>
+                    <small class="field-error" data-error-for="username"></small>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" class="input" autocomplete="current-password" required>
+                    <small class="field-error" data-error-for="password"></small>
+                </div>
+
+                <div class="form-group" id="confirmGroup" hidden>
+                    <label for="confirmPassword">Confirm password</label>
+                    <input type="password" id="confirmPassword" class="input" autocomplete="new-password">
+                    <small class="field-error" data-error-for="confirmPassword"></small>
+                </div>
+
+                <p id="authError" class="auth-error" role="alert"></p>
+
+                <button type="submit" id="authSubmit" class="btn btn-primary btn-full">
+                    Sign in
+                </button>
+
+            </form>
         </div>
 
-        <!-- tabs and form stay hidden until login.js knows whether this is the demo -->
-        <div class="auth-tabs" id="authTabs" role="tablist" hidden>
-            <button type="button" id="signInTab" class="auth-tab active" role="tab" aria-selected="true">
-                Sign in
-            </button>
-            <button type="button" id="registerTab" class="auth-tab" role="tab" aria-selected="false">
-                Create account
-            </button>
-        </div>
-
-        <form id="authForm" novalidate hidden>
-
-            <div class="form-group">
-                <label for="username">Username</label>
-                <input type="text" id="username" autocomplete="username" required>
-                <small class="field-error" data-error-for="username"></small>
-            </div>
-
-            <div class="form-group">
-                <label for="password">Password</label>
-                <input type="password" id="password" autocomplete="current-password" required>
-                <small class="field-error" data-error-for="password"></small>
-            </div>
-
-            <div class="form-group" id="confirmGroup" hidden>
-                <label for="confirmPassword">Confirm password</label>
-                <input type="password" id="confirmPassword" autocomplete="new-password">
-                <small class="field-error" data-error-for="confirmPassword"></small>
-            </div>
-
-            <p id="authError" class="auth-error" role="alert"></p>
-
-            <button type="submit" id="authSubmit" class="primary-btn full-width">
-                Sign in
-            </button>
-
-        </form>
+        <p class="auth-footer">Track every application, interview and follow-up in one place.</p>
 
     </main>
 

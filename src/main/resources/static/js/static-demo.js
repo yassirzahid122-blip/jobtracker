@@ -300,14 +300,7 @@
     });
 
     document.addEventListener("DOMContentLoaded", () => {
-        // There is no server, so no Swagger UI: point to the source code instead
-        document.querySelectorAll('a[href="/swagger-ui.html"]').forEach(link => {
-            if (config.sourceUrl) {
-                link.href = config.sourceUrl;
-                link.textContent = "Source code ↗";
-            } else {
-                link.remove();
-            }
-        });
+        // There is no server, so no Swagger UI (the sidebar's Source code link stays)
+        document.querySelectorAll('a[href="/swagger-ui.html"]').forEach(link => link.remove());
     });
 })();
